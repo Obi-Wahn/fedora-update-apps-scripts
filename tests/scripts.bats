@@ -22,10 +22,10 @@ setup() {
     [ "$(mock_calls '^flatpak install')" -eq 0 ]
 }
 
-@test "update_all.sh: führt alle neun Updater aus" {
+@test "update_all.sh: führt alle zehn Updater aus" {
     run ./update_all.sh 3>&-
     local name
-    for name in docker_desktop fastfetch generalsx linwood_butterfly linwood_flow moonfin OpenLogi processing talk_desktop; do
+    for name in docker_desktop fastfetch generalsx linwood_butterfly linwood_flow moonfin OpenLogi processing talk_desktop worldbuilderx; do
         [[ "$output" == *"Führe aus: $name"* ]] || { echo "fehlt: $name"; return 1; }
     done
 }
@@ -37,7 +37,7 @@ setup() {
     for name in docker_desktop fastfetch linwood_butterfly linwood_flow moonfin OpenLogi; do
         [[ "$output" == *"Führe aus: $name (RPM)"* ]] || { echo "falsch: $name"; return 1; }
     done
-    for name in generalsx processing talk_desktop; do
+    for name in generalsx processing talk_desktop worldbuilderx; do
         [[ "$output" == *"Führe aus: $name (Flatpak)"* ]] || { echo "falsch: $name"; return 1; }
     done
 }
@@ -191,6 +191,28 @@ setup() {
     [ "$(cat .generalsxzh-installed-version)" = "1.0.5" ]
 }
 
+@test "WorldBuilderX: neue Version wird system-weit installiert, Marker aktualisiert" {
+    WB_REMOTE=1.5.1 run ./update_worldbuilderx.sh
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"Installation von WorldBuilderX (1.5.1) erfolgreich"* ]]
+    [ "$(mock_calls 'flatpak install --system --or-update -y .*Linux-WorldBuilderX.flatpak')" -eq 1 ]
+    [ "$(mock_calls 'flatpak install .*Linux-GeneralsXZH.flatpak')" -eq 0 ]
+    [ "$(cat .worldbuilderx-installed-version)" = "1.5.1" ]
+}
+
+@test "WorldBuilderX: Marker aktuell, App aber deinstalliert, wird neu installiert" {
+    FLATPAK_INSTALLED="com.fbraz3.GeneralsXZH" run ./update_worldbuilderx.sh
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"nicht (mehr) installiert"* ]]
+    [ "$(mock_calls 'flatpak install --system --or-update -y .*Linux-WorldBuilderX.flatpak')" -eq 1 ]
+}
+
+@test "WorldBuilderX: andere Architektur als x86_64 bricht ab" {
+    MOCK_ARCH=aarch64 run ./update_worldbuilderx.sh
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"aarch64 wird von WorldBuilderX"* ]]
+}
+
 @test "Flatpak: Installation läuft per sudo mit XDG_DATA_DIRS des Nutzers (kein polkit, keine Warnung)" {
     XDG_DATA_DIRS=/home/u/.local/share/flatpak/exports/share:/usr/share \
         GX_REMOTE=1.0.5 run ./update_generalsx.sh
@@ -300,7 +322,7 @@ setup() {
 @test "update_all.sh --list zeigt die Programmnamen ohne sudo" {
     run ./update_all.sh --list 3>&-
     [ "$status" -eq 0 ]
-    [ "${#lines[@]}" -eq 9 ]
+    [ "${#lines[@]}" -eq 10 ]
     [[ "$output" == *"docker_desktop"* ]]
     [[ "$output" == *"talk_desktop"* ]]
     [[ "$output" == *"linwood_butterfly"* ]]

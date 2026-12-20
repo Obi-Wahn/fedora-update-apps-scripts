@@ -14,6 +14,7 @@ case "$key" in
     *LinwoodDev/butterfly*) echo "${BF_REMOTE}|https://example.invalid/butterfly.rpm" ;;
     *LinwoodDev/Flow*) echo "${FL_REMOTE}|https://example.invalid/flow.rpm" ;;
     *AprilNEA/OpenLogi*) echo "${OL_REMOTE}|https://example.invalid/openlogi.rpm" ;;
+    *Linux-WorldBuilderX.flatpak*) echo "${WB_REMOTE}|https://example.invalid/worldbuilderx.flatpak" ;;
     *fbraz3/GeneralsX*) echo "${GX_REMOTE}|https://example.invalid/generalsx.flatpak" ;;
     *nextcloud-releases/talk-desktop*) echo "v${TK_REMOTE}|https://example.invalid/talk.flatpak" ;;
     *processing/processing4*) echo "${PR_TAG:-processing-1434-${PR_REMOTE}}|https://example.invalid/processing.flatpak" ;;
