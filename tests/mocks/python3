@@ -17,6 +17,7 @@ case "$key" in
     *Linux-WorldBuilderX.flatpak*) echo "${WB_REMOTE}|https://example.invalid/worldbuilderx.flatpak" ;;
     *fbraz3/GeneralsX*) echo "${GX_REMOTE}|https://example.invalid/generalsx.flatpak" ;;
     *nextcloud-releases/talk-desktop*) echo "v${TK_REMOTE}|https://example.invalid/talk.flatpak" ;;
+    *crmne/spotifast*) echo "${SF_TAG:-v${SF_REMOTE}}|https://example.invalid/spotifast.flatpak" ;;
     *processing/processing4*) echo "${PR_TAG:-processing-1434-${PR_REMOTE}}|https://example.invalid/processing.flatpak" ;;
     *) echo "python3-Mock: unbekannte Abfrage" >&2; exit 1 ;;
 esac

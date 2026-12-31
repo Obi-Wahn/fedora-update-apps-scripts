@@ -22,10 +22,10 @@ setup() {
     [ "$(mock_calls '^flatpak install')" -eq 0 ]
 }
 
-@test "update_all.sh: führt alle zehn Updater aus" {
+@test "update_all.sh: führt alle elf Updater aus" {
     run ./update_all.sh 3>&-
     local name
-    for name in docker_desktop fastfetch generalsx linwood_butterfly linwood_flow moonfin OpenLogi processing talk_desktop worldbuilderx; do
+    for name in docker_desktop fastfetch generalsx linwood_butterfly linwood_flow moonfin OpenLogi processing spotifast talk_desktop worldbuilderx; do
         [[ "$output" == *"Führe aus: $name"* ]] || { echo "fehlt: $name"; return 1; }
     done
 }
@@ -37,7 +37,7 @@ setup() {
     for name in docker_desktop fastfetch linwood_butterfly linwood_flow moonfin OpenLogi; do
         [[ "$output" == *"Führe aus: $name (RPM)"* ]] || { echo "falsch: $name"; return 1; }
     done
-    for name in generalsx processing talk_desktop worldbuilderx; do
+    for name in generalsx processing spotifast talk_desktop worldbuilderx; do
         [[ "$output" == *"Führe aus: $name (Flatpak)"* ]] || { echo "falsch: $name"; return 1; }
     done
 }
@@ -287,6 +287,51 @@ setup() {
     [ "$(mock_calls '^flatpak install')" -eq 0 ]
 }
 
+@test "Spotifast: neue Version wird installiert, Marker ohne v-Präfix" {
+    SF_REMOTE=0.19.1 run ./update_spotifast.sh
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"Neueste verfügbare Version:  0.19.1"* ]]
+    [[ "$output" == *"Installation von Spotifast (0.19.1) erfolgreich"* ]]
+    [ "$(mock_calls 'flatpak install --system --or-update -y .*spotifast-x86_64.flatpak')" -eq 1 ]
+    [ "$(cat .spotifast-installed-version)" = "0.19.1" ]
+}
+
+@test "Spotifast: bereits aktuell, keine Installation" {
+    run ./update_spotifast.sh
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"Spotifast ist bereits aktuell (0.19.0)"* ]]
+    [ "$(mock_calls '^flatpak install')" -eq 0 ]
+}
+
+@test "Spotifast: Marker aktuell, App aber deinstalliert, wird neu installiert" {
+    FLATPAK_INSTALLED="org.processing.pde" run ./update_spotifast.sh
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"nicht (mehr) installiert"* ]]
+    [ "$(mock_calls 'flatpak install --system --or-update -y .*spotifast-x86_64.flatpak')" -eq 1 ]
+}
+
+@test "Spotifast: aarch64 nutzt das aarch64-Bundle" {
+    MOCK_ARCH=aarch64 SF_REMOTE=0.19.1 run ./update_spotifast.sh
+    [ "$status" -eq 0 ]
+    [ "$(mock_calls ' aarch64$')" -eq 1 ]
+    [ "$(mock_calls 'flatpak install --system --or-update -y .*spotifast-aarch64.flatpak')" -eq 1 ]
+}
+
+@test "Spotifast: unerwartetes Tag-Format bricht ohne Installation ab" {
+    SF_TAG="nightly" run ./update_spotifast.sh
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"Version 'nightly' hat ein unerwartetes Format"* ]]
+    [[ "$output" != *"Unerwarteter Fehler"* ]]
+    [ "$(mock_calls '^flatpak install')" -eq 0 ]
+}
+
+@test "Spotifast: API-Fehler wird gemeldet" {
+    FAIL_KEY="crmne/spotifast" run ./update_spotifast.sh
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"Konnte die neueste stabile Spotifast-Release nicht abrufen"* ]]
+    [ "$(mock_calls '^flatpak install')" -eq 0 ]
+}
+
 @test "Flatpak: fehlgeschlagener Download lässt die lokale Kopie unverändert" {
     TK_REMOTE=2.3.4 CURL_FAIL=talk.flatpak run ./update_talk_desktop.sh
     [ "$status" -eq 1 ]
@@ -322,11 +367,12 @@ setup() {
 @test "update_all.sh --list zeigt die Programmnamen ohne sudo" {
     run ./update_all.sh --list 3>&-
     [ "$status" -eq 0 ]
-    [ "${#lines[@]}" -eq 10 ]
+    [ "${#lines[@]}" -eq 11 ]
     [[ "$output" == *"docker_desktop"* ]]
     [[ "$output" == *"talk_desktop"* ]]
     [[ "$output" == *"linwood_butterfly"* ]]
     [[ "$output" == *"linwood_flow"* ]]
+    [[ "$output" == *"spotifast"* ]]
     [[ "$output" != *"all"* ]]
     [[ "$output" != *"Starte"* ]]
 }
